@@ -1,0 +1,9 @@
+{
+  "name": "PageTurn PDF Book Reader",
+  "short_name": "PageTurn",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8f7f4",
+  "theme_color": "#20232d",
+  "description": "A private PDF reader with an animated book experience."
+}

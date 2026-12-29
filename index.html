@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#10131b" />
+  <meta name="description" content="A beautiful, private PDF book reader with realistic animated page turns." />
+  <title>PageTurn — Your personal bookshelf</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/page-flip/2.0.7/js/page-flip.browser.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#home" aria-label="PageTurn home">
+        <span class="brand-mark"><span></span><span></span></span>
+        <span>Page<span class="brand-light">Turn</span></span>
+      </a>
+      <div class="side-label">YOUR SPACE</div>
+      <button class="nav-item active" id="libraryNav"><span class="nav-icon">▤</span> My library</button>
+      <button class="nav-item" id="recentNav"><span class="nav-icon">◷</span> Recently read</button>
+      <div class="side-bottom">
+        <div class="privacy-card"><span class="privacy-icon">◆</span><div><strong>Your books stay yours</strong><p>PDFs are stored on this device.</p></div></div>
+        <div class="side-version">PAGETURN · PERSONAL READER</div>
+      </div>
+    </aside>
+
+    <main class="main-area" id="mainArea">
+      <header class="topbar">
+        <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Open menu">☰</button>
+        <div class="breadcrumb"><span>My library</span><span class="crumb-dot">/</span><strong id="topTitle">Your bookshelf</strong></div>
+        <div class="top-actions"><span class="local-pill"><i></i> On this device</span><button class="avatar" title="Personal library">P</button></div>
+      </header>
+
+      <section class="library-view" id="libraryView">
+        <div class="welcome-row">
+          <div><div class="eyebrow">A QUIETER WAY TO READ</div><h1>Your bookshelf<span class="period">.</span></h1><p class="subhead">A little space for the books you want to get lost in.</p></div>
+          <button class="primary-btn" id="importBtn"><span class="plus">＋</span> Add a book</button>
+        </div>
+        <section class="continue-section" id="continueSection" hidden>
+          <div class="section-heading"><div><div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Continue reading</h2></div></div>
+          <div id="continueCard"></div>
+        </section>
+        <section class="library-section">
+          <div class="section-heading"><div><div class="eyebrow">YOUR COLLECTION</div><h2 id="collectionTitle">All books</h2></div><span class="book-count" id="bookCount">0 BOOKS</span></div>
+          <div class="book-grid" id="bookGrid"></div>
+          <div class="empty-state" id="emptyState">
+            <div class="empty-art"><div class="empty-book b1"></div><div class="empty-book b2"></div><div class="empty-book b3"></div><span>✦</span></div>
+            <h3>Your next favourite is a PDF away.</h3><p>Bring a PDF from your device and open it as a book, with pages you can turn.</p>
+            <button class="primary-btn" id="emptyImportBtn">＋ Import your first book</button>
+            <small>PDF files only · stored locally on this device</small>
+          </div>
+        </section>
+        <footer class="library-footer">Made for slower reading. <span>✦</span></footer>
+      </section>
+
+      <section class="reader-view" id="readerView" hidden>
+        <div class="reader-heading"><div class="reader-book-meta"><button class="back-link" id="backToLibrary">← Library</button><span class="meta-divider">/</span><span id="readerBookTitle">Untitled book</span></div><div class="reader-top-tools"><button class="tool-btn" id="bookmarkBtn" title="Bookmark this page">♧ <span>Bookmark</span></button><button class="tool-btn" id="fullscreenBtn" title="Full screen">⛶ <span>Focus mode</span></button></div></div>
+        <div class="reader-stage" id="readerStage">
+          <div class="stage-glow"></div>
+          <div class="book-wrap" id="bookWrap"><div class="book-loading" id="bookLoading"><div class="loader"></div><span>Preparing your book…</span></div><div id="bookMount"></div></div>
+          <button class="page-arrow prev" id="prevBtn" aria-label="Previous page">‹</button><button class="page-arrow next" id="nextBtn" aria-label="Next page">›</button>
+          <div class="edge-hint left-hint">PREVIOUS</div><div class="edge-hint right-hint">NEXT PAGE</div>
+        </div>
+        <div class="reader-controls">
+          <div class="control-left"><button class="round-control" id="thumbToggle" title="Show page thumbnails">▦</button><button class="round-control" id="zoomOut" title="Zoom out">−</button><span class="zoom-value" id="zoomValue">100%</span><button class="round-control" id="zoomIn" title="Zoom in">＋</button></div>
+          <div class="page-control"><button class="round-control" id="firstPage" title="First page">«</button><button class="round-control" id="prevSmall" title="Previous page">‹</button><label class="page-input-wrap"><input id="pageInput" type="number" min="1" value="1" aria-label="Current page" /><span>/ <b id="totalPages">0</b></span></label><button class="round-control" id="nextSmall" title="Next page">›</button><button class="round-control" id="lastPage" title="Last page">»</button></div>
+          <div class="control-right"><button class="round-control" id="fitBtn" title="Fit book to screen">⌗</button><button class="round-control" id="downloadBtn" title="Download original PDF">↓</button><button class="round-control" id="moreBtn" title="More options">•••</button></div>
+        </div>
+        <div class="thumbnail-tray" id="thumbnailTray" hidden><div class="thumb-strip" id="thumbStrip"></div></div>
+      </section>
+    </main>
+  </div>
+
+  <input type="file" id="pdfInput" accept="application/pdf,.pdf" hidden />
+  <div class="modal-backdrop" id="importModal" hidden><div class="import-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div class="modal-icon">↥</div><div class="eyebrow">MAKE ROOM FOR A NEW STORY</div><h2 id="modalTitle">Add a book</h2><p>Choose a PDF from your device. It stays in your local library — no account or upload required.</p><button class="drop-zone" id="dropZone"><span class="upload-glyph">↑</span><strong>Choose a PDF file</strong><span>or drop it here</span><small>PDF format</small></button><div class="privacy-note">◆ &nbsp;Your PDF is processed on this device.</div></div></div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
