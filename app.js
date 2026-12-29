@@ -704,3 +704,468 @@
     saveProgress();
   }
 
+  async function makeThumbnails() {
+    if (thumbBusy || !pdfDoc) return;
+
+    thumbBusy = true;
+
+    const strip = $('thumbStrip');
+    strip.innerHTML = '';
+
+    try {
+      for (
+        let n = 1;
+        n <= pdfDoc.numPages;
+        n++
+      ) {
+        const item = document.createElement('button');
+
+        item.className = 'thumb-item';
+        item.dataset.page = n;
+        item.title = `Go to page ${n}`;
+
+        const cnv = await renderPageCanvas(
+          n,
+          52,
+          68
+        );
+
+        cnv.style.width = '100%';
+        cnv.style.height = '100%';
+
+        item.appendChild(cnv);
+
+        const label = document.createElement('span');
+        label.textContent = n;
+
+        item.appendChild(label);
+
+        item.addEventListener('click', () => goTo(n));
+
+        strip.appendChild(item);
+      }
+
+      syncReaderUI();
+
+    } catch (e) {
+      console.error(e);
+      toast('Could not create page previews.');
+
+    } finally {
+      thumbBusy = false;
+    }
+  }
+
+  function toggleThumbnails() {
+    const tray = $('thumbnailTray');
+
+    tray.hidden = !tray.hidden;
+
+    if (
+      !tray.hidden &&
+      $('thumbStrip').childElementCount === 0
+    ) {
+      makeThumbnails();
+    }
+  }
+
+  async function rebuildAtZoom() {
+    if (!currentBook || !pdfDoc) return;
+
+    const page = currentPage;
+    const old = flipBook;
+
+    try {
+      if (old) {
+        old.destroy();
+        flipBook = null;
+      }
+
+      await buildFlipbook();
+      goTo(page);
+
+      $('zoomValue').textContent =
+        `${Math.round(zoom * 100)}%`;
+
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function setModal(open) {
+    $('importModal').hidden = !open;
+  }
+
+  function toggleFullscreen() {
+    const el = $('readerView');
+
+    if (!document.fullscreenElement) {
+      (
+        el.requestFullscreen?.() ||
+        document.documentElement.requestFullscreen?.()
+      )?.catch?.(() => {});
+
+    } else {
+      document.exitFullscreen?.();
+    }
+  }
+
+  async function downloadPdf() {
+    if (!currentBook) return;
+
+    const url = URL.createObjectURL(
+      currentBook.blob
+    );
+
+    const a = document.createElement('a');
+
+    a.href = url;
+    a.download = `${currentBook.title}.pdf`;
+
+    a.click();
+
+    setTimeout(
+      () => URL.revokeObjectURL(url),
+      1200
+    );
+  }
+
+  async function deleteBook(id) {
+    const b = books.find(x => x.id === id);
+
+    if (!b) return;
+
+    if (!confirm(
+      `Remove “${b.title}” from your PageTurn library?`
+    )) return;
+
+    await removeBook(id);
+
+    books = books.filter(x => x.id !== id);
+
+    if (currentBook?.id === id) {
+      showLibrary();
+    }
+
+    renderLibrary();
+    toast('Book removed from this device.');
+  }
+
+  // Import controls
+
+  $('importBtn').addEventListener(
+    'click',
+    () => setModal(true)
+  );
+
+  $('emptyImportBtn').addEventListener(
+    'click',
+    () => setModal(true)
+  );
+
+  $('modalClose').addEventListener(
+    'click',
+    () => setModal(false)
+  );
+
+  $('importModal').addEventListener('click', e => {
+    if (e.target === $('importModal')) {
+      setModal(false);
+    }
+  });
+
+  $('dropZone').addEventListener(
+    'click',
+    () => $('pdfInput').click()
+  );
+
+  $('pdfInput').addEventListener('change', e => {
+    importFile(e.target.files[0]);
+    e.target.value = '';
+  });
+
+  $('dropZone').addEventListener('dragover', e => {
+    e.preventDefault();
+    $('dropZone').classList.add('dragover');
+  });
+
+  $('dropZone').addEventListener('dragleave', () => {
+    $('dropZone').classList.remove('dragover');
+  });
+
+  $('dropZone').addEventListener('drop', e => {
+    e.preventDefault();
+
+    $('dropZone').classList.remove('dragover');
+
+    importFile(e.dataTransfer.files[0]);
+  });
+
+  document.addEventListener('dragover', e => {
+    e.preventDefault();
+  });
+
+  document.addEventListener('drop', e => {
+    if (!$('importModal').hidden) {
+      e.preventDefault();
+      importFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  // Bookshelf controls
+
+  $('bookGrid').addEventListener('click', e => {
+    const del = e.target.closest('[data-delete]');
+
+    if (del) {
+      e.stopPropagation();
+      deleteBook(del.dataset.delete);
+      return;
+    }
+
+    const card = e.target.closest('[data-id]');
+
+    if (card) {
+      openBook(card.dataset.id);
+    }
+  });
+
+  $('bookGrid').addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const card = e.target.closest('[data-id]');
+
+      if (card) {
+        e.preventDefault();
+        openBook(card.dataset.id);
+      }
+    }
+  });
+
+  $('continueCard').addEventListener('click', e => {
+    const c = e.target.closest('[data-open]');
+
+    if (c) {
+      openBook(c.dataset.open);
+    }
+  });
+
+  // Navigation
+
+  $('backToLibrary').addEventListener(
+    'click',
+    showLibrary
+  );
+
+  $('prevBtn').addEventListener(
+    'click',
+    () => flipBook?.flipPrev()
+  );
+
+  $('nextBtn').addEventListener(
+    'click',
+    () => flipBook?.flipNext()
+  );
+
+  $('prevSmall').addEventListener(
+    'click',
+    () => flipBook?.flipPrev()
+  );
+
+  $('nextSmall').addEventListener(
+    'click',
+    () => flipBook?.flipNext()
+  );
+
+  $('firstPage').addEventListener(
+    'click',
+    () => goTo(1)
+  );
+
+  $('lastPage').addEventListener(
+    'click',
+    () => goTo(currentBook?.pages || 1)
+  );
+
+  $('pageInput').addEventListener('change', e => {
+    goTo(Number(e.target.value));
+  });
+
+  // Thumbnails and zoom
+
+  $('thumbToggle').addEventListener(
+    'click',
+    toggleThumbnails
+  );
+
+  $('zoomIn').addEventListener('click', () => {
+    zoom = Math.min(
+      1.5,
+      +(zoom + 0.1).toFixed(2)
+    );
+
+    rebuildAtZoom();
+  });
+
+  $('zoomOut').addEventListener('click', () => {
+    zoom = Math.max(
+      0.7,
+      +(zoom - 0.1).toFixed(2)
+    );
+
+    rebuildAtZoom();
+  });
+
+  $('fitBtn').addEventListener('click', () => {
+    zoom = 1;
+    rebuildAtZoom();
+  });
+
+  $('fullscreenBtn').addEventListener(
+    'click',
+    toggleFullscreen
+  );
+
+  $('downloadBtn').addEventListener(
+    'click',
+    downloadPdf
+  );
+
+  // Bookmarks
+
+  $('bookmarkBtn').addEventListener(
+    'click',
+    async () => {
+      if (!currentBook) return;
+
+      const arr = currentBook.bookmarks || [];
+      const i = arr.indexOf(currentPage);
+
+      if (i >= 0) {
+        arr.splice(i, 1);
+      } else {
+        arr.push(currentPage);
+      }
+
+      currentBook.bookmarks = arr;
+
+      await putBook(currentBook);
+
+      syncReaderUI();
+
+      toast(
+        i >= 0
+          ? 'Bookmark removed.'
+          : 'Page bookmarked.'
+      );
+    }
+  );
+
+  $('moreBtn').addEventListener('click', () => {
+    toast(
+      'Tip: use ← and → keys or swipe the pages to turn them.'
+    );
+  });
+
+  // Sidebar
+
+  $('menuBtn').addEventListener('click', () => {
+    $('sidebar').classList.toggle('open');
+  });
+
+  $('libraryNav').addEventListener(
+    'click',
+    showLibrary
+  );
+
+  $('recentNav').addEventListener('click', () => {
+    books.sort(
+      (a, b) => (b.lastOpened || 0) -
+        (a.lastOpened || 0)
+    );
+
+    renderLibrary();
+
+    $('collectionTitle').textContent =
+      'Recently read';
+
+    $('sidebar').classList.remove('open');
+  });
+
+  // Keyboard navigation
+
+  document.addEventListener('keydown', e => {
+    if ($('readerView').hidden) return;
+
+    if (e.key === 'ArrowRight') {
+      flipBook?.flipNext();
+    }
+
+    if (e.key === 'ArrowLeft') {
+      flipBook?.flipPrev();
+    }
+
+    if (
+      e.key === 'Escape' &&
+      document.fullscreenElement
+    ) {
+      document.exitFullscreen?.();
+    }
+  });
+
+  // Responsive rebuild
+
+  let resizeTimer;
+
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+
+    resizeTimer = setTimeout(() => {
+      if (currentBook && pdfDoc) {
+        rebuildAtZoom();
+      }
+    }, 350);
+  });
+
+  // Initialize application
+
+  async function init() {
+    try {
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      await openDB();
+
+      books = await getAll();
+
+      books.sort(
+        (a, b) =>
+          (b.lastOpened || b.createdAt) -
+          (a.lastOpened || a.createdAt)
+      );
+
+      renderLibrary();
+
+      if (
+        'serviceWorker' in navigator &&
+        location.protocol.startsWith('http')
+      ) {
+        navigator.serviceWorker
+          .register('./sw.js')
+          .catch(() => {});
+      }
+
+    } catch (e) {
+      console.error(e);
+
+      toast(
+        'Local library storage is unavailable in this browser.'
+      );
+    }
+  }
+
+  init();
+
+})();
+
